@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아인슈타인 퍼즐</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --naver-green: #03C75A;
+            --border-color: #e0e0e0;
+            --header-bg: var(--naver-green);
+            --table-header-bg: #f9f9f9;
+            --highlight-bg: #e8f8ef;
+        }
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #f5f7f8;
+        }
+        header {
+            padding: 15px 25px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--header-bg);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        header h1 {
+            font-size: 1.6em;
+            font-weight: 700;
+            margin: 0;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        button {
+            padding: 8px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        button:hover {
+            border-color: #bbb;
+        }
+        button.primary, button#check-answer-btn, button#reset-btn {
+            background-color: var(--naver-green);
+            color: white;
+            border-color: var(--naver-green);
+        }
+        button.primary:hover, button#check-answer-btn:hover, button#reset-btn:hover {
+            background-color: #02b350;
+            border-color: #02b350;
+        }
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            padding: 20px;
+            gap: 20px;
+        }
+        #clue-panel, #table-panel, #answer-section {
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        #clue-panel {
+            width: 360px;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        #clue-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex-grow: 1;
+        }
+        #clue-list li {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+        #clue-list input[type="checkbox"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+            margin-top: 4px; /* Adjust for alignment */
+            flex-shrink: 0;
+        }
+        #clue-list textarea {
+            width: 100%;
+            border: 1px solid transparent;
+            padding: 8px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: inherit;
+            resize: none;
+            overflow-y: hidden;
+        }
+        #clue-list textarea:hover, #clue-list textarea:focus {
+            border-color: var(--border-color);
+            background-color: #f9f9f9;
+        }
+        #clue-list .delete-clue {
+            margin-left: 8px;
+            cursor: pointer;
+            color: #aaa;
+            border: none;
+            background: none;
+            font-size: 20px;
+        }
+        #clue-list .delete-clue:hover {
+            color: #333;
+        }
+        #add-clue {
+            margin-top: 10px;
+            width: 100%;
+        }
+        #table-panel {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid var(--border-color);
+            min-width: 60px;
+            height: 60px;
+            padding: 0;
+            font-size: 15px;
+        }
+        th {
+            background-color: var(--table-header-bg);
+            font-weight: 700;
+        }
+        td input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            padding: 8px;
+            box-sizing: border-box;
+            text-align: center;
+            font-family: 'Nanum Gothic', sans-serif;
+            font-size: 15px;
+        }
+        td input:focus {
+            outline: 2px solid var(--naver-green);
+            background-color: var(--highlight-bg);
+        }
+        #answer-section {
+            padding: 25px;
+            text-align: center;
+            margin: 0 20px 20px;
+        }
+        #answer-section h2 {
+            font-size: 1.4em;
+            margin-top: 0;
+        }
+        #answer-input {
+            padding: 10px;
+            margin: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            width: 250px;
+            font-size: 15px;
+        }
+        #answer-result {
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                height: auto;
+            }
+            main {
+                flex-direction: column;
+                padding: 10px;
+                gap: 10px;
+            }
+            #clue-panel {
+                width: auto;
+                height: 40vh;
+                margin: 0;
+            }
+            #table-panel {
+                height: 60vh;
+            }
+            #answer-section {
+                margin: 0 10px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>경문고등학교 추론 퍼즐 학습 [2학년 인공지능 기초] </h1>
+        <div class="controls">
+            <button id="reset-btn">Reset</button>
+            <button id="undo-btn">Undo</button>
+            <button id="redo-btn">Redo</button>
+            <button id="save-btn">Save (JSON)</button>
+            <button id="load-btn">Load (JSON)</button>
+            <input type="file" id="file-input" style="display: none;" accept=".json">
+        </div>
+    </header>
+
+    <main>
+        <div id="clue-panel">
+            <ul id="clue-list"></ul>
+            <button id="add-clue" class="primary">+ 단서 추가</button>
+        </div>
+        <div id="table-panel">
+            <table id="puzzle-table"></table>
+        </div>
+    </main>
+
+    <div id="answer-section">
+        <h2>수수께끼</h2>
+        <p>얼룩말을 키우는 집은 어느 집일까요?</p>
+        <input type="text" id="answer-input" placeholder="예: 1번 집">
+        <button id="check-answer-btn">정답 확인</button>
+        <p id="answer-result"></p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const CATEGORIES = 5;
+            const ITEMS = 5;
+
+            const presetClues = [
+                "영국인은 빨간 집에 산다.",
+                "스웨덴인은 개를 키운다.",
+                "덴마크인은 차를 마신다.",
+                "초록 집은 하얀 집 왼쪽에 있다.",
+                "초록 집에 사는 사람은 커피를 마신다.",
+                "치킨을 먹는 사람은 새를 키운다.",
+                "노란 집 사람은 샐러드를 먹는다.",
+                "중앙에 사는 사람은 우유를 마신다.",
+                "노르웨이인은 첫 번째 집에 산다.",
+                "샌드위치를 먹는 사람은 고양이를 키우는 사람 옆집에 산다.",
+                "말을 키우는 사람은 샐러드를 먹는 사람 옆집에 산다.",
+                "파스타를 먹는 사람은 맥주를 마신다.",
+                "독일인은 라멘을 먹는다.",
+                "노르웨이인은 파란 집 옆집에 산다.",
+                "샌드위치를 먹는 사람은 물을 마시는 사람과 이웃이다."
+            ];
+
+            const tableHeaders = ["색", "국적", "음료", "애완동물", "음식"];
+
+            const clueList = document.getElementById('clue-list');
+            const puzzleTable = document.getElementById('puzzle-table');
+            const addClueBtn = document.getElementById('add-clue');
+            const resetBtn = document.getElementById('reset-btn');
+            const undoBtn = document.getElementById('undo-btn');
+            const redoBtn = document.getElementById('redo-btn');
+            const saveBtn = document.getElementById('save-btn');
+            const loadBtn = document.getElementById('load-btn');
+            const fileInput = document.getElementById('file-input');
+            const checkAnswerBtn = document.getElementById('check-answer-btn');
+            const answerInput = document.getElementById('answer-input');
+            const answerResult = document.getElementById('answer-result');
+
+            let currentState = {
+                clues: [],
+                cells: Array(CATEGORIES * ITEMS).fill('')
+            };
+
+            let history = [];
+            let historyIndex = -1;
+
+            function saveState() {
+                localStorage.setItem('einstein.clues', JSON.stringify(currentState.clues));
+                localStorage.setItem('einstein.cells', JSON.stringify(currentState.cells));
+            }
+            
+            function recordHistory() {
+                const stateToSave = JSON.stringify(currentState);
+                if (historyIndex > -1 && history[historyIndex] === stateToSave) {
+                    return;
+                }
+                history = history.slice(0, historyIndex + 1);
+                history.push(stateToSave);
+                if (history.length > 200) {
+                    history.shift();
+                }
+                historyIndex = history.length - 1;
+                updateUndoRedoButtons();
+            }
+
+            function updateUndoRedoButtons() {
+                undoBtn.disabled = historyIndex <= 0;
+                redoBtn.disabled = historyIndex >= history.length - 1;
+            }
+
+            function undo() {
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    loadStateFromHistory();
+                }
+            }
+
+            function redo() {
+                if (historyIndex < history.length - 1) {
+                    historyIndex++;
+                    loadStateFromHistory();
+                }
+            }
+            
+            function loadStateFromHistory() {
+                currentState = JSON.parse(history[historyIndex]);
+                renderAll();
+                saveState();
+                updateUndoRedoButtons();
+            }
+
+
+            function loadState() {
+                const clues = localStorage.getItem('einstein.clues');
+                const cells = localStorage.getItem('einstein.cells');
+                
+                if (clues) {
+                    currentState.clues = JSON.parse(clues);
+                } else {
+                    currentState.clues = presetClues.map(text => ({ text, checked: false }));
+                }
+
+                if (cells) {
+                    currentState.cells = JSON.parse(cells);
+                }
+            }
+
+            function renderTable() {
+                puzzleTable.innerHTML = '';
+                
+                // Header Row
+                const thead = puzzleTable.createTHead();
+                const headerRow = thead.insertRow();
+                headerRow.insertCell(); // Empty corner
+                for (let i = 0; i < ITEMS; i++) {
+                    const th = document.createElement('th');
+                    th.textContent = `집 #${i + 1}`;
+                    headerRow.appendChild(th);
+                }
+
+                // Body Rows
+                const tbody = puzzleTable.createTBody();
+                for (let i = 0; i < CATEGORIES; i++) {
+                    const row = tbody.insertRow();
+                    const th = document.createElement('th');
+                    th.textContent = tableHeaders[i];
+                    row.appendChild(th);
+                    for (let j = 0; j < ITEMS; j++) {
+                        const cell = row.insertCell();
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.setAttribute('data-row', i);
+                        input.setAttribute('data-col', j);
+                        const cellIndex = i * ITEMS + j;
+                        input.value = currentState.cells[cellIndex] || '';
+                        input.addEventListener('change', handleCellChange);
+                        cell.appendChild(input);
+                    }
+                }
+            }
+
+            function renderClues() {
+                clueList.innerHTML = '';
+                currentState.clues.forEach((clue, index) => {
+                    const li = document.createElement('li');
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = clue.checked;
+                    checkbox.setAttribute('data-index', index);
+                    checkbox.addEventListener('change', handleClueCheck);
+
+                    const textInput = document.createElement('textarea');
+                    textInput.value = clue.text;
+                    textInput.setAttribute('data-index', index);
+                    textInput.addEventListener('change', handleClueTextChange);
+                    textInput.rows = 1;
+
+                    const autoSize = () => {
+                        // Reset height to shrink if needed, then set to scroll height
+                        textInput.style.height = 'auto';
+                        textInput.style.height = textInput.scrollHeight + 'px';
+                    };
+                    textInput.addEventListener('input', autoSize);
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.textContent = '×';
+                    deleteBtn.className = 'delete-clue';
+                    deleteBtn.setAttribute('data-index', index);
+                    deleteBtn.addEventListener('click', handleDeleteClue);
+
+                    li.appendChild(checkbox);
+                    li.appendChild(textInput);
+                    li.appendChild(deleteBtn);
+                    clueList.appendChild(li);
+
+                    // Initial size adjustment
+                    autoSize();
+                });
+            }
+            
+            function renderAll() {
+                renderTable();
+                renderClues();
+            }
+
+            function handleCellChange(e) {
+                const row = parseInt(e.target.dataset.row);
+                const col = parseInt(e.target.dataset.col);
+                const index = row * ITEMS + col;
+                currentState.cells[index] = e.target.value;
+                recordHistory();
+                saveState();
+            }
+
+            function handleClueCheck(e) {
+                const index = parseInt(e.target.dataset.index);
+                currentState.clues[index].checked = e.target.checked;
+                recordHistory();
+                saveState();
+            }
+
+            function handleClueTextChange(e) {
+                const index = parseInt(e.target.dataset.index);
+                currentState.clues[index].text = e.target.value;
+                recordHistory();
+                saveState();
+            }
+            
+            function handleDeleteClue(e) {
+                const index = parseInt(e.target.dataset.index);
+                currentState.clues.splice(index, 1);
+                renderClues();
+                recordHistory();
+                saveState();
+            }
+
+            function addClue() {
+                currentState.clues.push({ text: '', checked: false });
+                renderClues();
+                clueList.lastChild.querySelector('textarea').focus();
+                recordHistory();
+                saveState();
+            }
+
+            function reset() {
+                const confirmed = confirm('정말로 표와 단서를 초기화하시겠습니까?');
+                if (confirmed) {
+                    currentState.clues = presetClues.map(text => ({ text, checked: false }));
+                    currentState.cells = Array(CATEGORIES * ITEMS).fill('');
+                    renderAll();
+                    recordHistory();
+                    saveState();
+                }
+            }
+            
+            function saveToFile() {
+                const dataStr = JSON.stringify(currentState, null, 2);
+                const blob = new Blob([dataStr], {type: "application/json"});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'einstein-puzzle-save.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            function loadFromFile() {
+                fileInput.click();
+            }
+            
+            function handleFileLoad(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const loadedState = JSON.parse(event.target.result);
+                        // Basic validation
+                        if (loadedState.clues && loadedState.cells) {
+                            currentState = loadedState;
+                            renderAll();
+                            recordHistory();
+                            saveState();
+                        } else {
+                            alert('잘못된 파일 형식입니다.');
+                        }
+                    } catch (error) {
+                        alert('파일을 읽는 중 오류가 발생했습니다.');
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            function checkAnswer() {
+                const isTableFull = currentState.cells.every(cell => cell && cell.trim() !== '');
+
+                if (!isTableFull) {
+                    answerResult.textContent = "표를 모두 채운 후에 정답을 확인해주세요.";
+                    answerResult.style.color = 'red';
+                    return;
+                }
+
+                const userAnswer = answerInput.value.trim().toLowerCase();
+                const correctAnswers = ["4", "4번", "4번 집", "네번째", "네 번째", "독일인", "german"];
+                
+                if (correctAnswers.some(ans => userAnswer.includes(ans))) {
+                    answerResult.textContent = "정답입니다!";
+                    answerResult.style.color = 'var(--naver-green)';
+                } else {
+                    answerResult.textContent = "틀렸습니다. 다시 생각해보세요.";
+                    answerResult.style.color = 'red';
+                }
+            }
+
+            // Event Listeners
+            addClueBtn.addEventListener('click', addClue);
+            resetBtn.addEventListener('click', reset);
+            undoBtn.addEventListener('click', undo);
+            redoBtn.addEventListener('click', redo);
+            saveBtn.addEventListener('click', saveToFile);
+            loadBtn.addEventListener('click', loadFromFile);
+            fileInput.addEventListener('change', handleFileLoad);
+            checkAnswerBtn.addEventListener('click', checkAnswer);
+
+            // Initial setup
+            loadState();
+            renderAll();
+            recordHistory();
+            updateUndoRedoButtons();
+        });
+    </script>
+</body>
+</html>
