@@ -1,561 +1,362 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>아인슈타인 퍼즐</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --naver-green: #03C75A;
-            --border-color: #e0e0e0;
-            --header-bg: var(--naver-green);
-            --table-header-bg: #f9f9f9;
-            --highlight-bg: #e8f8ef;
-        }
-        body {
-            font-family: 'Nanum Gothic', sans-serif;
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            background-color: #f5f7f8;
-        }
-        header {
-            padding: 15px 25px;
-            border-bottom: 1px solid var(--border-color);
-            background-color: var(--header-bg);
-            color: white;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        header h1 {
-            font-size: 1.6em;
-            font-weight: 700;
-            margin: 0;
-        }
-        .controls {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-        button {
-            padding: 8px 14px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            background-color: white;
-            cursor: pointer;
-            font-size: 14px;
-            transition: background-color 0.2s, border-color 0.2s;
-        }
-        button:hover {
-            border-color: #bbb;
-        }
-        button.primary, button#check-answer-btn, button#reset-btn {
-            background-color: var(--naver-green);
-            color: white;
-            border-color: var(--naver-green);
-        }
-        button.primary:hover, button#check-answer-btn:hover, button#reset-btn:hover {
-            background-color: #02b350;
-            border-color: #02b350;
-        }
-        main {
-            display: flex;
-            flex: 1;
-            overflow: hidden;
-            padding: 20px;
-            gap: 20px;
-        }
-        #clue-panel, #table-panel, #answer-section {
-            background-color: white;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-        #clue-panel {
-            width: 360px;
-            padding: 20px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-        }
-        #clue-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            flex-grow: 1;
-        }
-        #clue-list li {
-            display: flex;
-            align-items: flex-start;
-            margin-bottom: 12px;
-            font-size: 15px;
-        }
-        #clue-list input[type="checkbox"] {
-            margin-right: 10px;
-            width: 18px;
-            height: 18px;
-            margin-top: 4px; /* Adjust for alignment */
-            flex-shrink: 0;
-        }
-        #clue-list textarea {
-            width: 100%;
-            border: 1px solid transparent;
-            padding: 8px;
-            border-radius: 4px;
-            font-family: inherit;
-            font-size: inherit;
-            resize: none;
-            overflow-y: hidden;
-        }
-        #clue-list textarea:hover, #clue-list textarea:focus {
-            border-color: var(--border-color);
-            background-color: #f9f9f9;
-        }
-        #clue-list .delete-clue {
-            margin-left: 8px;
-            cursor: pointer;
-            color: #aaa;
-            border: none;
-            background: none;
-            font-size: 20px;
-        }
-        #clue-list .delete-clue:hover {
-            color: #333;
-        }
-        #add-clue {
-            margin-top: 10px;
-            width: 100%;
-        }
-        #table-panel {
-            flex: 1;
-            overflow: auto;
-            padding: 20px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th, td {
-            border: 1px solid var(--border-color);
-            min-width: 60px;
-            height: 60px;
-            padding: 0;
-            font-size: 15px;
-        }
-        th {
-            background-color: var(--table-header-bg);
-            font-weight: 700;
-        }
-        td input {
-            width: 100%;
-            height: 100%;
-            border: none;
-            padding: 8px;
-            box-sizing: border-box;
-            text-align: center;
-            font-family: 'Nanum Gothic', sans-serif;
-            font-size: 15px;
-        }
-        td input:focus {
-            outline: 2px solid var(--naver-green);
-            background-color: var(--highlight-bg);
-        }
-        #answer-section {
-            padding: 25px;
-            text-align: center;
-            margin: 0 20px 20px;
-        }
-        #answer-section h2 {
-            font-size: 1.4em;
-            margin-top: 0;
-        }
-        #answer-input {
-            padding: 10px;
-            margin: 0 10px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            width: 250px;
-            font-size: 15px;
-        }
-        #answer-result {
-            margin-top: 15px;
-            font-weight: bold;
-            font-size: 1.1em;
-        }
-
-        @media (max-width: 768px) {
-            body {
-                height: auto;
-            }
-            main {
-                flex-direction: column;
-                padding: 10px;
-                gap: 10px;
-            }
-            #clue-panel {
-                width: auto;
-                height: 40vh;
-                margin: 0;
-            }
-            #table-panel {
-                height: 60vh;
-            }
-            #answer-section {
-                margin: 0 10px 10px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>아인슈타인 퍼즐 · 경문고 추론 퍼즐 학습</title>
+  <meta name="description" content="경문고등학교 2학년 인공지능 기초 — 단서로 추론하는 아인슈타인 퍼즐. 새 퍼즐 생성, 힌트, AI 풀이 시각화를 지원합니다.">
+  <meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="아인슈타인 퍼즐 · 추론 퍼즐 학습">
+  <meta property="og:description" content="단서를 하나씩 따라가며 표를 채우는 논리 퍼즐. AI가 문제를 푸는 방법(제약 충족·백트래킹)도 함께 살펴봅니다.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b7f4f'/%3E%3Cpath d='M14 30 32 15l18 15v19H14z' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M28 49V38h8v11' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // 테마 깜빡임 방지: 저장된 테마를 먼저 적용
+    try {
+      const s = JSON.parse(localStorage.getItem('einstein.v2') || '{}');
+      const t = s.settings && s.settings.theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#grid">퍼즐 표로 바로가기</a>
 
-    <header>
-        <h1>경문고등학교 추론 퍼즐 학습 [2학년 인공지능 기초] </h1>
-        <div class="controls">
-            <button id="reset-btn">Reset</button>
-            <button id="undo-btn">Undo</button>
-            <button id="redo-btn">Redo</button>
-            <button id="save-btn">Save (JSON)</button>
-            <button id="load-btn">Load (JSON)</button>
-            <input type="file" id="file-input" style="display: none;" accept=".json">
-        </div>
-    </header>
-
-    <main>
-        <div id="clue-panel">
-            <ul id="clue-list"></ul>
-            <button id="add-clue" class="primary">+ 단서 추가</button>
-        </div>
-        <div id="table-panel">
-            <table id="puzzle-table"></table>
-        </div>
-    </main>
-
-    <div id="answer-section">
-        <h2>수수께끼</h2>
-        <p>얼룩말을 키우는 집은 어느 집일까요?</p>
-        <input type="text" id="answer-input" placeholder="예: 1번 집">
-        <button id="check-answer-btn">정답 확인</button>
-        <p id="answer-result"></p>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="10"/>
+        <path d="M9 19 20 10l11 9v12H9z"/>
+        <path d="M17 31v-7h6v7"/>
+      </svg>
+      <div>
+        <p class="eyebrow">경문고등학교 · 2학년 인공지능 기초</p>
+        <h1>추론 퍼즐 학습</h1>
+      </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const CATEGORIES = 5;
-            const ITEMS = 5;
+    <div class="toolbar" role="toolbar" aria-label="퍼즐 도구">
+      <button class="puzzle-chip" id="new-puzzle-btn" type="button" aria-haspopup="dialog">
+        <span class="chip-label">퍼즐</span>
+        <strong id="puzzle-label">클래식</strong>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="timer" title="풀이 시간">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>
+        <span id="timer" aria-label="풀이 시간">00:00</span>
+      </div>
+      <div class="btn-group">
+        <button class="icon-btn" id="undo-btn" type="button" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+        <button class="icon-btn" id="redo-btn" type="button" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        </button>
+      </div>
+      <div class="menu-wrap">
+        <button class="icon-btn" id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" title="더보기" aria-label="더보기">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+        </button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <button role="menuitem" type="button" data-action="share">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            문제 링크 복사</button>
+          <button role="menuitem" type="button" data-action="print">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+            학습지 인쇄</button>
+          <button role="menuitem" type="button" data-action="save">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            파일로 저장 (JSON)</button>
+          <button role="menuitem" type="button" data-action="load">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m0 0-4 4m4-4 4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg>
+            파일 불러오기 (JSON)</button>
+          <hr>
+          <button role="menuitem" type="button" data-action="theme">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <span>화면 테마: <span id="theme-label">자동</span></span></button>
+          <button role="menuitem" type="button" data-action="help">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>
+            사용법 · 단축키</button>
+          <hr>
+          <button role="menuitem" type="button" data-action="reset" class="danger">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            이 퍼즐 처음부터</button>
+        </div>
+      </div>
+    </div>
+  </header>
 
-            const presetClues = [
-                "영국인은 빨간 집에 산다.",
-                "스웨덴인은 개를 키운다.",
-                "덴마크인은 차를 마신다.",
-                "초록 집은 하얀 집 왼쪽에 있다.",
-                "초록 집에 사는 사람은 커피를 마신다.",
-                "치킨을 먹는 사람은 새를 키운다.",
-                "노란 집 사람은 샐러드를 먹는다.",
-                "중앙에 사는 사람은 우유를 마신다.",
-                "노르웨이인은 첫 번째 집에 산다.",
-                "샌드위치를 먹는 사람은 고양이를 키우는 사람 옆집에 산다.",
-                "말을 키우는 사람은 샐러드를 먹는 사람 옆집에 산다.",
-                "파스타를 먹는 사람은 맥주를 마신다.",
-                "독일인은 라멘을 먹는다.",
-                "노르웨이인은 파란 집 옆집에 산다.",
-                "샌드위치를 먹는 사람은 물을 마시는 사람과 이웃이다."
-            ];
+  <main class="layout">
+    <section class="panel question-panel" aria-labelledby="question-title">
+      <div class="question-text">
+        <p class="eyebrow">수수께끼</p>
+        <h2 id="question-title">얼룩말을 키우는 집은 어느 집일까요?</h2>
+      </div>
+      <div class="answer-row" role="group" aria-label="정답 선택">
+        <div class="answer-buttons" id="answer-buttons"></div>
+      </div>
+      <p class="answer-result" id="answer-result" role="status" aria-live="polite"></p>
+    </section>
 
-            const tableHeaders = ["색", "국적", "음료", "애완동물", "음식"];
+    <section class="panel grid-panel" aria-labelledby="grid-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="grid-title">추론 표</h2>
+          <p class="hint-text">칸을 눌러 항목을 확정하거나 후보를 지우세요. 집 1이 가장 왼쪽입니다.</p>
+        </div>
+        <div class="head-actions">
+          <label class="switch" title="한 칸을 확정하면 같은 줄 다른 칸의 후보에서 자동으로 지웁니다">
+            <input type="checkbox" id="auto-elim-toggle">
+            <span class="switch-track" aria-hidden="true"></span>
+            자동 소거
+          </label>
+        </div>
+      </div>
 
-            const clueList = document.getElementById('clue-list');
-            const puzzleTable = document.getElementById('puzzle-table');
-            const addClueBtn = document.getElementById('add-clue');
-            const resetBtn = document.getElementById('reset-btn');
-            const undoBtn = document.getElementById('undo-btn');
-            const redoBtn = document.getElementById('redo-btn');
-            const saveBtn = document.getElementById('save-btn');
-            const loadBtn = document.getElementById('load-btn');
-            const fileInput = document.getElementById('file-input');
-            const checkAnswerBtn = document.getElementById('check-answer-btn');
-            const answerInput = document.getElementById('answer-input');
-            const answerResult = document.getElementById('answer-result');
+      <div class="grid-scroll">
+        <table class="grid" id="grid" aria-label="추론 표: 가로는 집 1~5, 세로는 속성"></table>
+      </div>
 
-            let currentState = {
-                clues: [],
-                cells: Array(CATEGORIES * ITEMS).fill('')
-            };
+      <div class="grid-actions">
+        <button type="button" class="btn" id="hint-btn">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.4.3.6.8.6 1.2v1h6v-1c0-.4.2-.9.6-1.2A6 6 0 0 0 12 3z"/></svg>
+          힌트
+        </button>
+        <button type="button" class="btn" id="grade-btn">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+          채점하기
+        </button>
+        <span class="progress" id="grid-progress" aria-live="polite"></span>
+      </div>
 
-            let history = [];
-            let historyIndex = -1;
+      <div class="hint-box" id="hint-box" hidden>
+        <div class="hint-body">
+          <p class="hint-title" id="hint-title">힌트</p>
+          <p id="hint-message"></p>
+        </div>
+        <div class="hint-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="hint-apply">적용하기</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hint-close">닫기</button>
+        </div>
+      </div>
+    </section>
 
-            function saveState() {
-                localStorage.setItem('einstein.clues', JSON.stringify(currentState.clues));
-                localStorage.setItem('einstein.cells', JSON.stringify(currentState.cells));
-            }
-            
-            function recordHistory() {
-                const stateToSave = JSON.stringify(currentState);
-                if (historyIndex > -1 && history[historyIndex] === stateToSave) {
-                    return;
-                }
-                history = history.slice(0, historyIndex + 1);
-                history.push(stateToSave);
-                if (history.length > 200) {
-                    history.shift();
-                }
-                historyIndex = history.length - 1;
-                updateUndoRedoButtons();
-            }
+    <section class="panel clues-panel" aria-labelledby="clues-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="clues-title">단서</h2>
+          <p class="hint-text" id="clue-progress"></p>
+        </div>
+        <label class="switch" title="표에 확정한 내용과 단서가 맞는지(✓) 어긋나는지(✕) 표시합니다">
+          <input type="checkbox" id="check-clues-toggle">
+          <span class="switch-track" aria-hidden="true"></span>
+          자동 검사
+        </label>
+      </div>
+      <ol class="clue-list" id="clue-list"></ol>
+      <button type="button" class="btn btn-dashed" id="add-clue">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        단서 추가
+      </button>
+      <details class="notes" id="notes-wrap">
+        <summary>메모장</summary>
+        <label class="sr-only" for="notes">메모</label>
+        <textarea id="notes" rows="4" placeholder="추론 과정이나 가정을 적어 보세요."></textarea>
+      </details>
+    </section>
 
-            function updateUndoRedoButtons() {
-                undoBtn.disabled = historyIndex <= 0;
-                redoBtn.disabled = historyIndex >= history.length - 1;
-            }
+    <section class="panel ai-panel" aria-labelledby="ai-title">
+      <div class="ai-copy">
+        <p class="eyebrow">인공지능 기초 연결</p>
+        <h2 id="ai-title">AI는 이 퍼즐을 어떻게 풀까?</h2>
+        <p>이 퍼즐은 <strong>제약 충족 문제(CSP)</strong>입니다. 칸 25개가 변수, 항목 5개가 값의 후보, 단서는 제약 조건이에요.
+          모든 경우를 하나씩 따지면 <strong>(5!)<sup>5</sup> ≈ 249억 가지</strong>나 됩니다. AI는 <em>백트래킹</em>과 <em>제약 전파</em>로 이 수를 크게 줄여요.</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="ai-btn">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        AI 풀이 과정 보기
+      </button>
+    </section>
+  </main>
 
-            function undo() {
-                if (historyIndex > 0) {
-                    historyIndex--;
-                    loadStateFromHistory();
-                }
-            }
+  <footer class="footer">
+    <p>경문고등학교 2학년 인공지능 기초 · 아인슈타인 퍼즐</p>
+  </footer>
 
-            function redo() {
-                if (historyIndex < history.length - 1) {
-                    historyIndex++;
-                    loadStateFromHistory();
-                }
-            }
-            
-            function loadStateFromHistory() {
-                currentState = JSON.parse(history[historyIndex]);
-                renderAll();
-                saveState();
-                updateUndoRedoButtons();
-            }
+  <!-- 후보 선택 팝오버 -->
+  <div class="picker" id="picker" role="dialog" aria-modal="false" aria-labelledby="picker-title" hidden>
+    <div class="picker-head">
+      <p id="picker-title">집 1 · 색</p>
+      <button type="button" class="icon-btn icon-btn-sm" id="picker-close" aria-label="닫기">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <ul class="picker-list" id="picker-list"></ul>
+    <div class="picker-foot">
+      <button type="button" class="btn btn-ghost btn-sm" id="picker-clear">칸 비우기</button>
+      <span class="picker-tip">숫자키 = 확정 · Shift+숫자 = 후보 지우기</span>
+    </div>
+  </div>
 
+  <!-- 새 퍼즐 -->
+  <dialog class="modal" id="puzzle-dialog" aria-labelledby="puzzle-dialog-title">
+    <form method="dialog" class="modal-inner" id="puzzle-form">
+      <div class="modal-head">
+        <h2 id="puzzle-dialog-title">퍼즐 고르기</h2>
+        <button class="icon-btn icon-btn-sm" value="cancel" aria-label="닫기">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <fieldset class="choice-list">
+        <legend class="sr-only">퍼즐 종류</legend>
+        <label class="choice">
+          <input type="radio" name="kind" value="classic">
+          <span><strong>클래식 · 얼룩말 퍼즐</strong><small>수업에서 쓰던 기본 문제 (단서 15개)</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" value="easy">
+          <span><strong>새 퍼즐 · 쉬움</strong><small>단서가 넉넉하고, 하나씩 따라가면 풀려요</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" value="normal">
+          <span><strong>새 퍼즐 · 보통</strong><small>꼭 필요한 단서만 — 논리만으로 풀 수 있어요</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" value="hard">
+          <span><strong>새 퍼즐 · 어려움</strong><small>"~가 아니다", "~보다 왼쪽" 단서 포함, 가정이 필요할 수 있어요</small></span>
+        </label>
+      </fieldset>
+      <div class="field" id="seed-field">
+        <label for="seed-input">문제 번호 <span class="optional">(선택)</span></label>
+        <input type="number" id="seed-input" inputmode="numeric" min="1" max="999999" placeholder="비워 두면 무작위">
+        <p class="field-help">선생님이 알려 준 번호를 넣으면 반 전체가 같은 퍼즐을 풀 수 있어요.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" value="cancel">취소</button>
+        <button class="btn btn-primary" id="puzzle-start" value="ok">시작하기</button>
+      </div>
+    </form>
+  </dialog>
 
-            function loadState() {
-                const clues = localStorage.getItem('einstein.clues');
-                const cells = localStorage.getItem('einstein.cells');
-                
-                if (clues) {
-                    currentState.clues = JSON.parse(clues);
-                } else {
-                    currentState.clues = presetClues.map(text => ({ text, checked: false }));
-                }
+  <!-- AI 풀이 -->
+  <dialog class="modal modal-wide" id="ai-dialog" aria-labelledby="ai-dialog-title">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="ai-dialog-title">AI 풀이 과정</h2>
+        <button type="button" class="icon-btn icon-btn-sm" id="ai-close" aria-label="닫기">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="segmented" role="tablist" aria-label="탐색 방법">
+        <button type="button" role="tab" id="ai-tab-bt" data-mode="bt" aria-selected="true">① 백트래킹</button>
+        <button type="button" role="tab" id="ai-tab-cp" data-mode="cp" aria-selected="false">② 제약 전파 + 백트래킹</button>
+      </div>
+      <p class="ai-explain" id="ai-explain"></p>
+      <div class="ai-stage">
+        <table class="mini-grid" id="ai-grid" aria-label="AI가 채우는 표"></table>
+        <div class="ai-side">
+          <dl class="stats">
+            <div><dt id="ai-stat1-label">시도한 배치</dt><dd id="ai-stat1">0</dd></div>
+            <div><dt id="ai-stat2-label">되돌아간 횟수</dt><dd id="ai-stat2">0</dd></div>
+          </dl>
+          <p class="ai-log" id="ai-log" aria-live="polite">재생 버튼을 눌러 시작하세요.</p>
+          <div class="ai-controls">
+            <button type="button" class="btn btn-primary btn-sm" id="ai-play">▶ 재생</button>
+            <button type="button" class="btn btn-sm" id="ai-step">한 단계</button>
+            <button type="button" class="btn btn-sm" id="ai-finish">끝까지</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ai-restart">처음부터</button>
+          </div>
+          <label class="speed">속도
+            <input type="range" id="ai-speed" min="1" max="6" value="3">
+          </label>
+        </div>
+      </div>
+      <div class="ai-compare" id="ai-compare"></div>
+    </div>
+  </dialog>
 
-                if (cells) {
-                    currentState.cells = JSON.parse(cells);
-                }
-            }
+  <!-- 도움말 -->
+  <dialog class="modal" id="help-dialog" aria-labelledby="help-title">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="help-title">사용법</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close aria-label="닫기">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="help-body">
+        <h3>규칙</h3>
+        <ul>
+          <li>다섯 채의 집이 한 줄로 서 있고, 집 1이 가장 왼쪽입니다.</li>
+          <li>집마다 색·국적·음료·애완동물·음식이 하나씩 있고, 같은 항목은 두 번 나오지 않습니다.</li>
+          <li>모든 단서를 만족하는 배치는 단 하나뿐입니다. 표를 완성한 뒤 수수께끼에 답하세요.</li>
+        </ul>
+        <h3>표 사용법</h3>
+        <ul>
+          <li>칸을 누르면 후보 목록이 열립니다. 항목을 누르면 <b>확정</b>, 오른쪽 ✕를 누르면 <b>후보에서 지우기</b>입니다.</li>
+          <li><b>자동 소거</b>를 켜면 확정한 항목이 같은 줄의 다른 칸 후보에서 사라집니다.</li>
+          <li><b>자동 검사</b>를 켜면 단서 옆에 ✓(만족) / ✕(모순)가 표시됩니다.</li>
+          <li><b>힌트</b>는 다음에 쓸 수 있는 논리 한 걸음을 알려 주고, <b>채점하기</b>는 틀린 칸을 표시합니다.</li>
+        </ul>
+        <h3>단축키</h3>
+        <dl class="keys">
+          <div><dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>칸 이동</dd></div>
+          <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>선택한 칸에 해당 순서의 항목 확정</dd></div>
+          <div><dt><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>5</kbd></dt><dd>후보 지우기 / 되살리기</dd></div>
+          <div><dt><kbd>Delete</kbd></dt><dd>칸 비우기</dd></div>
+          <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>되돌리기 / 다시 실행</dd></div>
+        </dl>
+        <h3>선생님께</h3>
+        <ul>
+          <li>새 퍼즐의 <b>문제 번호</b>가 같으면 누구나 같은 퍼즐을 받습니다. "문제 링크 복사"로 링크를 공유할 수도 있어요.</li>
+          <li>"학습지 인쇄"를 누르면 단서와 빈 표가 들어간 인쇄용 학습지가 나옵니다.</li>
+          <li>진행 상황은 브라우저에 자동 저장되며, JSON 파일로 저장·불러오기할 수 있습니다.</li>
+        </ul>
+      </div>
+    </div>
+  </dialog>
 
-            function renderTable() {
-                puzzleTable.innerHTML = '';
-                
-                // Header Row
-                const thead = puzzleTable.createTHead();
-                const headerRow = thead.insertRow();
-                headerRow.insertCell(); // Empty corner
-                for (let i = 0; i < ITEMS; i++) {
-                    const th = document.createElement('th');
-                    th.textContent = `집 #${i + 1}`;
-                    headerRow.appendChild(th);
-                }
+  <!-- 확인 -->
+  <dialog class="modal modal-sm" id="confirm-dialog" aria-labelledby="confirm-message">
+    <form method="dialog" class="modal-inner">
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" value="cancel">취소</button>
+        <button class="btn btn-danger" value="ok">확인</button>
+      </div>
+    </form>
+  </dialog>
 
-                // Body Rows
-                const tbody = puzzleTable.createTBody();
-                for (let i = 0; i < CATEGORIES; i++) {
-                    const row = tbody.insertRow();
-                    const th = document.createElement('th');
-                    th.textContent = tableHeaders[i];
-                    row.appendChild(th);
-                    for (let j = 0; j < ITEMS; j++) {
-                        const cell = row.insertCell();
-                        const input = document.createElement('input');
-                        input.type = 'text';
-                        input.setAttribute('data-row', i);
-                        input.setAttribute('data-col', j);
-                        const cellIndex = i * ITEMS + j;
-                        input.value = currentState.cells[cellIndex] || '';
-                        input.addEventListener('change', handleCellChange);
-                        cell.appendChild(input);
-                    }
-                }
-            }
+  <!-- 완료 -->
+  <dialog class="modal modal-sm" id="win-dialog" aria-labelledby="win-title">
+    <div class="modal-inner win">
+      <div class="win-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>
+      </div>
+      <h2 id="win-title">퍼즐 완성!</h2>
+      <p id="win-detail"></p>
+      <dl class="win-stats">
+        <div><dt>풀이 시간</dt><dd id="win-time">-</dd></div>
+        <div><dt>사용한 힌트</dt><dd id="win-hints">-</dd></div>
+      </dl>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close>닫기</button>
+        <button type="button" class="btn btn-primary" id="win-next">다른 퍼즐 풀기</button>
+      </div>
+    </div>
+  </dialog>
 
-            function renderClues() {
-                clueList.innerHTML = '';
-                currentState.clues.forEach((clue, index) => {
-                    const li = document.createElement('li');
-                    
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.checked = clue.checked;
-                    checkbox.setAttribute('data-index', index);
-                    checkbox.addEventListener('change', handleClueCheck);
+  <!-- 인쇄용 학습지 -->
+  <div class="print-sheet" id="print-sheet" aria-hidden="true"></div>
 
-                    const textInput = document.createElement('textarea');
-                    textInput.value = clue.text;
-                    textInput.setAttribute('data-index', index);
-                    textInput.addEventListener('change', handleClueTextChange);
-                    textInput.rows = 1;
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="file-input" accept=".json,application/json" hidden>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
 
-                    const autoSize = () => {
-                        // Reset height to shrink if needed, then set to scroll height
-                        textInput.style.height = 'auto';
-                        textInput.style.height = textInput.scrollHeight + 'px';
-                    };
-                    textInput.addEventListener('input', autoSize);
-                    
-                    const deleteBtn = document.createElement('button');
-                    deleteBtn.textContent = '×';
-                    deleteBtn.className = 'delete-clue';
-                    deleteBtn.setAttribute('data-index', index);
-                    deleteBtn.addEventListener('click', handleDeleteClue);
-
-                    li.appendChild(checkbox);
-                    li.appendChild(textInput);
-                    li.appendChild(deleteBtn);
-                    clueList.appendChild(li);
-
-                    // Initial size adjustment
-                    autoSize();
-                });
-            }
-            
-            function renderAll() {
-                renderTable();
-                renderClues();
-            }
-
-            function handleCellChange(e) {
-                const row = parseInt(e.target.dataset.row);
-                const col = parseInt(e.target.dataset.col);
-                const index = row * ITEMS + col;
-                currentState.cells[index] = e.target.value;
-                recordHistory();
-                saveState();
-            }
-
-            function handleClueCheck(e) {
-                const index = parseInt(e.target.dataset.index);
-                currentState.clues[index].checked = e.target.checked;
-                recordHistory();
-                saveState();
-            }
-
-            function handleClueTextChange(e) {
-                const index = parseInt(e.target.dataset.index);
-                currentState.clues[index].text = e.target.value;
-                recordHistory();
-                saveState();
-            }
-            
-            function handleDeleteClue(e) {
-                const index = parseInt(e.target.dataset.index);
-                currentState.clues.splice(index, 1);
-                renderClues();
-                recordHistory();
-                saveState();
-            }
-
-            function addClue() {
-                currentState.clues.push({ text: '', checked: false });
-                renderClues();
-                clueList.lastChild.querySelector('textarea').focus();
-                recordHistory();
-                saveState();
-            }
-
-            function reset() {
-                const confirmed = confirm('정말로 표와 단서를 초기화하시겠습니까?');
-                if (confirmed) {
-                    currentState.clues = presetClues.map(text => ({ text, checked: false }));
-                    currentState.cells = Array(CATEGORIES * ITEMS).fill('');
-                    renderAll();
-                    recordHistory();
-                    saveState();
-                }
-            }
-            
-            function saveToFile() {
-                const dataStr = JSON.stringify(currentState, null, 2);
-                const blob = new Blob([dataStr], {type: "application/json"});
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'einstein-puzzle-save.json';
-                a.click();
-                URL.revokeObjectURL(url);
-            }
-
-            function loadFromFile() {
-                fileInput.click();
-            }
-            
-            function handleFileLoad(e) {
-                const file = e.target.files[0];
-                if (!file) return;
-                
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    try {
-                        const loadedState = JSON.parse(event.target.result);
-                        // Basic validation
-                        if (loadedState.clues && loadedState.cells) {
-                            currentState = loadedState;
-                            renderAll();
-                            recordHistory();
-                            saveState();
-                        } else {
-                            alert('잘못된 파일 형식입니다.');
-                        }
-                    } catch (error) {
-                        alert('파일을 읽는 중 오류가 발생했습니다.');
-                    }
-                };
-                reader.readAsText(file);
-            }
-
-            function checkAnswer() {
-                const isTableFull = currentState.cells.every(cell => cell && cell.trim() !== '');
-
-                if (!isTableFull) {
-                    answerResult.textContent = "표를 모두 채운 후에 정답을 확인해주세요.";
-                    answerResult.style.color = 'red';
-                    return;
-                }
-
-                const userAnswer = answerInput.value.trim().toLowerCase();
-                const correctAnswers = ["4", "4번", "4번 집", "네번째", "네 번째", "독일인", "german"];
-                
-                if (correctAnswers.some(ans => userAnswer.includes(ans))) {
-                    answerResult.textContent = "정답입니다!";
-                    answerResult.style.color = 'var(--naver-green)';
-                } else {
-                    answerResult.textContent = "틀렸습니다. 다시 생각해보세요.";
-                    answerResult.style.color = 'red';
-                }
-            }
-
-            // Event Listeners
-            addClueBtn.addEventListener('click', addClue);
-            resetBtn.addEventListener('click', reset);
-            undoBtn.addEventListener('click', undo);
-            redoBtn.addEventListener('click', redo);
-            saveBtn.addEventListener('click', saveToFile);
-            loadBtn.addEventListener('click', loadFromFile);
-            fileInput.addEventListener('change', handleFileLoad);
-            checkAnswerBtn.addEventListener('click', checkAnswer);
-
-            // Initial setup
-            loadState();
-            renderAll();
-            recordHistory();
-            updateUndoRedoButtons();
-        });
-    </script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
