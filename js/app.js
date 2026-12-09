@@ -75,10 +75,17 @@
     if (isGrid(s.cells, (v) => Number.isInteger(v) && v >= -1 && v < N)) st.cells = s.cells.map((r) => r.slice());
     if (isGrid(s.elim, (v) => Number.isInteger(v) && v >= 0 && v <= E.FULL)) st.elim = s.elim.map((r) => r.slice());
     if (Array.isArray(s.clues)) {
+      const seen = new Set();
+      const safeId = (id) => {
+        const ok = typeof id === 'string' && /^[\w-]{1,40}$/.test(id) && !seen.has(id);
+        const out = ok ? id : uid();
+        seen.add(out);
+        return out;
+      };
       st.clues = s.clues
         .filter((c) => c && typeof c.text === 'string')
         .map((c) => ({
-          id: typeof c.id === 'string' ? c.id : uid(),
+          id: safeId(c.id),
           text: c.text,
           orig: typeof c.orig === 'string' ? c.orig : null,
           rule: Number.isInteger(c.rule) && c.rule >= 0 && c.rule < p.rules.length ? c.rule : null,
@@ -86,24 +93,35 @@
         }));
     }
     st.notes = typeof s.notes === 'string' ? s.notes : '';
-    st.hints = Number.isFinite(s.hints) ? s.hints : 0;
-    st.elapsed = Number.isFinite(s.elapsed) ? s.elapsed : 0;
+    st.hints = Number.isFinite(s.hints) && s.hints > 0 ? Math.floor(s.hints) : 0;
+    st.elapsed = Number.isFinite(s.elapsed) && s.elapsed > 0 ? Math.floor(s.elapsed) : 0;
     st.answered = !!s.answered;
     st.solved = !!s.solved;
     return st;
   }
 
   /** 파일·저장소에서 읽은 생성 퍼즐이 올바른지(유일해, 정답 일치) 확인 */
+  const RULE_TYPES = ['same', 'not', 'pos', 'left', 'next', 'before'];
+  const isIdx = (v) => Number.isInteger(v) && v >= 0 && v < N;
+  const isRef = (r) => Array.isArray(r) && r.length === 2 && isIdx(r[0]) && isIdx(r[1]);
+  function validRule(r) {
+    if (!r || !RULE_TYPES.includes(r.t) || !isRef(r.a)) return false;
+    if (r.t === 'pos') return isIdx(r.p);
+    if (!isRef(r.b) || (r.a[0] === r.b[0] && r.a[1] === r.b[1])) return false;
+    return r.t !== 'same' && r.t !== 'not' ? true : r.a[0] !== r.b[0];
+  }
   function validPuzzle(p) {
     try {
-      if (!p || !Array.isArray(p.rules) || !p.rules.length || !p.question || !Array.isArray(p.solution)) return null;
-      const sols = E.solveAll(p.rules, 2);
-      if (sols.length !== 1 || JSON.stringify(sols[0]) !== JSON.stringify(p.solution)) return null;
+      if (!p || !Array.isArray(p.rules) || !p.rules.length || p.rules.length > 60 || !p.question) return null;
+      if (!p.rules.every(validRule)) return null;
       const { c, i } = p.question;
-      if (!(c >= 0 && c < N && i >= 0 && i < N)) return null;
+      if (!isIdx(c) || !isIdx(i)) return null;
+      const res = E.countSolutions(p.rules.map((r) => ({ t: r.t, a: r.a, b: r.b, p: r.p })), 2, 50000);
+      if (!res.complete || res.sols.length !== 1 || JSON.stringify(res.sols[0]) !== JSON.stringify(p.solution)) return null;
+      const sols = res.sols;
       return {
         kind: 'gen', seed: p.seed, difficulty: p.difficulty,
-        rules: p.rules.map((r) => Object.assign({}, r, { text: typeof r.text === 'string' ? r.text : E.ruleText(r) })),
+        rules: p.rules.map((r) => ({ t: r.t, a: r.a, b: r.b, p: r.p, text: typeof r.text === 'string' ? r.text : E.ruleText(r) })),
         question: { c, i, text: typeof p.question.text === 'string' ? p.question.text : E.questionText([c, i]) },
         solution: sols[0],
       };
@@ -189,7 +207,22 @@
   let pendingHint = null;
   let completeNotified = false;
 
+  /** 다른 탭이 저장한 퍼즐 진행 상황을 다시 읽어 옵니다. */
+  function syncStatesFromStorage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (saved && saved.states && typeof saved.states === 'object') {
+        Object.keys(saved.states).forEach((k) => {
+          const mine = store.states[k];
+          if (!mine || (saved.states[k].t || 0) > (mine.t || 0)) store.states[k] = saved.states[k];
+        });
+      }
+    } catch (e) { /* 무시 */ }
+  }
+
   function persist() {
+    // 여러 탭에서 열어도 서로의 진행 상황을 덮어쓰지 않도록, 저장 직전에 다른 퍼즐의 기록을 합칩니다.
+    syncStatesFromStorage();
     const entry = { s: state, t: Date.now() };
     if (puzzle.kind === 'gen') entry.p = puzzle;
     store.states[key] = entry;
@@ -219,11 +252,16 @@
     hIndex = idx;
     Object.assign(state, JSON.parse(history[hIndex]));
     clearMarks();
+    closePicker(false);
     persist();
     renderAll();
     updateUndoRedo();
   }
-  const undo = () => { if (hIndex > 0) restore(hIndex - 1); };
+  const undo = () => {
+    // 입력 중인 단서/메모가 아직 기록되지 않았다면 먼저 기록 (모바일에서 blur 없이 버튼을 누른 경우)
+    if (document.activeElement && document.activeElement.matches('.clue-text, #notes')) recordHistory();
+    if (hIndex > 0) restore(hIndex - 1);
+  };
   const redo = () => { if (hIndex < history.length - 1) restore(hIndex + 1); };
   function updateUndoRedo() {
     $('undo-btn').disabled = hIndex <= 0;
@@ -252,6 +290,7 @@
    * ================================================================ */
   function openPuzzle(nextDesc) {
     const nextKey = puzzleKey(nextDesc);
+    syncStatesFromStorage();
     const entry = store.states[nextKey];
     let p;
     if (nextDesc.kind === 'classic') p = E.classic();
@@ -491,6 +530,10 @@
     state.elim[c][h] = 0;
     commit();
     closePicker(true);
+  });
+  // 키보드로 팝오버 밖(다른 칸 등)으로 나가면 닫아서, 오래된 팝오버가 남지 않게 합니다.
+  picker.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !picker.contains(e.relatedTarget)) closePicker(false);
   });
   picker.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closePicker(true); return; }
@@ -830,7 +873,7 @@
     renderGrid();
     updateClueStatus();
     if (h.clueId) {
-      const li = clueList.querySelector(`[data-id="${h.clueId}"]`);
+      const li = [...clueList.children].find((el) => el.dataset.id === h.clueId);
       if (li) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }
@@ -1055,7 +1098,7 @@
       completeNotified = false;
       commit({ clues: true });
       renderAll();
-      toast('처음 상태로 되돌렸어요. 되돌리기(Ctrl+Z)로 취소할 수 있어요.');
+      toast('처음 상태로 되돌렸어요. 표와 단서는 되돌리기(Ctrl+Z)로 복구할 수 있어요.');
     },
   };
 
@@ -1097,6 +1140,7 @@
     puzzleForm.elements.kind.value = desc.kind === 'classic' ? 'classic' : desc.difficulty;
     $('seed-input').value = '';
     syncSeedField();
+    puzzleDialog.returnValue = '';
     puzzleDialog.showModal();
   }
   $('new-puzzle-btn').addEventListener('click', openPuzzleDialog);
@@ -1270,6 +1314,7 @@
     ai.D = mode === 'bt' ? emptyGrid(0) : E.fullDomains();
     ai.s1 = ai.s2 = 0;
     ai.last = null;
+    ai.lastLog = null;
     ai.done = false;
     document.querySelectorAll('#ai-dialog [role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
     $('ai-explain').textContent = AI_EXPLAIN[mode];

@@ -387,6 +387,42 @@
     }
   }
 
+  /**
+   * 제약 전파 + MRV 백트래킹으로 해를 최대 limit 개까지 셉니다(빠른 유일해 검증).
+   * budget(분기 횟수)을 넘기면 complete:false 를 돌려줍니다 — 화면이 멈추지 않도록.
+   * 반환: { sols: [sol[c][h]], complete }
+   */
+  function countSolutions(rules, limit, budget) {
+    limit = limit || 2;
+    budget = budget || 20000;
+    const sols = [];
+    let nodes = 0, complete = true;
+    (function rec(D) {
+      if (sols.length >= limit || !complete) return;
+      if (!propagate(D, rules)) return;
+      if (isComplete(D)) {
+        const sol = D.map((row) => row.map(onlyBit));
+        const pos = sol.map((row) => { const p = []; row.forEach((it, h) => { p[it] = h; }); return p; });
+        if (rules.every((r) => holds(r, pos))) sols.push(sol);
+        return;
+      }
+      if (++nodes > budget) { complete = false; return; }
+      let best = null, bestCount = 99;
+      for (let c = 0; c < N; c++) for (let h = 0; h < N; h++) {
+        const n = bitCount(D[c][h]);
+        if (n > 1 && n < bestCount) { best = [c, h]; bestCount = n; }
+      }
+      const [c, h] = best;
+      for (let i = 0; i < N && sols.length < limit && complete; i++) {
+        if (!(D[c][h] & (1 << i))) continue;
+        const D2 = cloneDomains(D);
+        D2[c][h] = 1 << i;
+        rec(D2);
+      }
+    })(fullDomains());
+    return { sols, complete };
+  }
+
   function solvableByLogic(rules) {
     const D = fullDomains();
     return propagate(D, rules) && isComplete(D);
@@ -514,7 +550,8 @@
   function isValidSet(rules, cfg) {
     // 제약 전파는 건전(sound)하므로, 전파만으로 모든 칸이 확정되면 해는 그것 하나뿐입니다.
     if (cfg.logical) return solvableByLogic(rules);
-    return solveAll(rules, 2).length === 1;
+    const r = countSolutions(rules, 2, 5000);
+    return r.complete && r.sols.length === 1;
   }
 
   /**
@@ -523,7 +560,9 @@
    */
   function generate(seed, difficulty) {
     const cfg = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
-    const rnd = mulberry32(seed * 2654435761 + difficulty.length);
+    // 난이도마다 다른 수열 → 같은 번호라도 쉬움/어려움의 정답표가 겹치지 않습니다.
+    const salt = { easy: 1, normal: 2, hard: 3 }[difficulty] || 2;
+    const rnd = mulberry32(Math.imul(seed, 2654435761) ^ Math.imul(salt, 0x9e3779b1));
     for (let attempt = 0; attempt < 40; attempt++) {
       const sol = CATEGORIES.map(() => shuffle([0, 1, 2, 3, 4], rnd));
       const pool = buildPool(sol, cfg, rnd);
@@ -623,7 +662,7 @@
   return {
     N, FULL, CATEGORIES, DIFFICULTIES, LEGACY_LEFT_TEXT,
     josa, ruleText, questionText, subject,
-    relation, evalRule, holds, solveAll,
+    relation, evalRule, holds, solveAll, countSolutions,
     fullDomains, cloneDomains, bitCount, onlyBit, ruleRemovals, nextStep, propagate,
     applyRemovals, isComplete, solvableByLogic,
     backtrackSearch, propagationSearch,

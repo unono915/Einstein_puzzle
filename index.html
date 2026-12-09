@@ -206,7 +206,7 @@
     <form method="dialog" class="modal-inner" id="puzzle-form">
       <div class="modal-head">
         <h2 id="puzzle-dialog-title">퍼즐 고르기</h2>
-        <button class="icon-btn icon-btn-sm" value="cancel" aria-label="닫기">
+        <button type="button" class="icon-btn icon-btn-sm" data-close aria-label="닫기">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
@@ -235,7 +235,7 @@
         <p class="field-help">선생님이 알려 준 번호를 넣으면 반 전체가 같은 퍼즐을 풀 수 있어요.</p>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-ghost" value="cancel">취소</button>
+        <button type="button" class="btn btn-ghost" data-close>취소</button>
         <button class="btn btn-primary" id="puzzle-start" value="ok">시작하기</button>
       </div>
     </form>
@@ -324,7 +324,7 @@
     <form method="dialog" class="modal-inner">
       <p id="confirm-message" class="confirm-message"></p>
       <div class="modal-foot">
-        <button class="btn btn-ghost" value="cancel">취소</button>
+        <button type="button" class="btn btn-ghost" data-close>취소</button>
         <button class="btn btn-danger" value="ok">확인</button>
       </div>
     </form>

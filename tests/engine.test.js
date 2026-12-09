@@ -63,23 +63,43 @@ test('evalRule: ok / bad / unknown', () => {
 });
 
 console.log('생성 퍼즐');
+const SEEDS = 150;
 for (const diff of Object.keys(E.DIFFICULTIES)) {
-  test(`${diff}: 20개 시드 모두 유일해 + 정답과 일치`, () => {
-    const t0 = Date.now();
-    for (let seed = 1; seed <= 20; seed++) {
+  test(`${diff}: ${SEEDS}개 번호 모두 유일해 + 정답 일치 + 생성 300ms 이내`, () => {
+    let total = 0, worst = 0;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const t = Date.now();
       const p = E.generate(seed, diff);
-      const sols = E.solveAll(p.rules, 2);
-      assert.strictEqual(sols.length, 1, `seed ${seed}`);
-      assert.deepStrictEqual(sols[0], p.solution, `seed ${seed}`);
+      const dt = Date.now() - t;
+      total += dt; worst = Math.max(worst, dt);
+      assert.ok(dt < 300, `seed ${seed}: ${dt}ms`);
+      const res = E.countSolutions(p.rules, 2, 1e7);
+      assert.ok(res.complete, `seed ${seed}: 검증 미완료`);
+      assert.strictEqual(res.sols.length, 1, `seed ${seed}`);
+      assert.deepStrictEqual(res.sols[0], p.solution, `seed ${seed}`);
       if (E.DIFFICULTIES[diff].logical) assert.ok(E.solvableByLogic(p.rules), `seed ${seed} 논리 풀이 불가`);
       p.rules.forEach((r) => assert.ok(r.text && !r.text.includes('undefined'), r.text));
     }
-    console.log(`    (평균 ${((Date.now() - t0) / 20).toFixed(0)}ms)`);
+    console.log(`    (평균 ${(total / SEEDS).toFixed(1)}ms, 최대 ${worst}ms)`);
   });
 }
-test('같은 시드 → 같은 퍼즐 (문제 번호 공유)', () => {
+test('독립 솔버(순열 전수 탐색)로 교차 검증: 쉬움·보통 1~15번', () => {
+  for (const diff of ['easy', 'normal']) for (let seed = 1; seed <= 15; seed++) {
+    const p = E.generate(seed, diff);
+    const sols = E.solveAll(p.rules, 2);
+    assert.strictEqual(sols.length, 1, `${diff} ${seed}`);
+    assert.deepStrictEqual(sols[0], p.solution);
+  }
+});
+test('같은 번호 → 같은 퍼즐 (문제 번호 공유)', () => {
   assert.deepStrictEqual(E.generate(4242, 'normal'), E.generate(4242, 'normal'));
   assert.notDeepStrictEqual(E.generate(4242, 'normal').solution, E.generate(4243, 'normal').solution);
+});
+test('같은 번호라도 난이도가 다르면 정답표가 다름', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const sols = ['easy', 'normal', 'hard'].map((d) => JSON.stringify(E.generate(seed, d).solution));
+    assert.strictEqual(new Set(sols).size, 3, `seed ${seed}`);
+  }
 });
 
 console.log('문장');
